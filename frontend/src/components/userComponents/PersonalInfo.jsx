@@ -26,7 +26,7 @@ import {
 import { changePassword } from "../../services/authService";
 import toast from "react-hot-toast";
 import profile from "../../assets/profile.png";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 
 // ----------------------------------------------------------
 // FIX: InfoField moved OUTSIDE component so React doesn’t remount inputs.
@@ -136,7 +136,7 @@ const PersonalInfo = () => {
           weight: data.weight ?? "",
           age: data.age ?? "",
         });
-      } catch (err) {
+      } catch {
         toast.error("Failed to fetch user data");
       }
     };
@@ -161,7 +161,7 @@ const PersonalInfo = () => {
       setUserInfo(updated);
       toast.success("Profile updated");
       setIsEditing(false);
-    } catch (_) {
+    } catch {
       toast.error("Update failed");
     }
   };
@@ -171,7 +171,9 @@ const PersonalInfo = () => {
       const data = await getUserById(user.userId);
       setUserInfo(data);
       setIsEditing(false);
-    } catch (_) {}
+    } catch {
+      toast.error("Failed to reset profile");
+    }
   };
 
   const handleProfilePicClick = () => fileInputRef.current.click();
@@ -185,7 +187,7 @@ const PersonalInfo = () => {
       const url = await uploadProfilePicture(user.userId, file);
       setUserInfo((prev) => ({ ...prev, profileImageUrl: url }));
       toast.success("Updated!");
-    } catch (_) {
+    } catch {
       toast.error("Image upload failed");
     } finally {
       setUploadingImage(false);
@@ -207,7 +209,7 @@ const PersonalInfo = () => {
       await changePassword(passwordData, token);
       toast.success("Password updated");
       setShowPasswordModal(false);
-    } catch (_) {
+    } catch {
       toast.error("Unable to update");
     }
   };
@@ -420,14 +422,14 @@ const PersonalInfo = () => {
       {showPasswordModal && (
         <AnimatePresence>
           {showPasswordModal && (
-            <motion.div
+            <Motion.div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowPasswordModal(false)}
             >
-              <motion.div
+              <Motion.div
                 className="relative bg-base-100 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden"
                 initial={{ scale: 0.9, opacity: 0, y: 20 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -517,22 +519,22 @@ const PersonalInfo = () => {
                     Update Password
                   </button>
                 </div>
-              </motion.div>
-            </motion.div>
+              </Motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>
       )}
 
       <AnimatePresence>
         {showAvatarModal && (
-          <motion.div
+          <Motion.div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowAvatarModal(false)}
           >
-            <motion.div
+            <Motion.div
               className="relative bg-base-100 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden"
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -576,8 +578,8 @@ const PersonalInfo = () => {
                   JPG, PNG or WEBP • Max 5MB
                 </p>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

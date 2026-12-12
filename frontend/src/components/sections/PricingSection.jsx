@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Check, X, Crown, Zap } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { createOrder } from "../../services/paymentService";
+import { useAuth } from "../../hooks/useAuth";
 import toast from "react-hot-toast";
 
 const PricingSection = () => {
   const [loading, setLoading] = useState(false);
-  const [billingCycle, setBillingCycle] = useState("monthly");
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
 
 const plans = [
   {
@@ -24,7 +27,7 @@ const plans = [
   },
   {
     name: "PRO",
-    price: 49,
+    price: 499,
     description: "Unlimited access for serious goals",
     buttonText: "Upgrade to PRO",
     disabled: false,
@@ -40,6 +43,11 @@ const plans = [
 
 
   const handlePremiumPurchase = async () => {
+    if (!isAuthenticated) {
+      navigate("/auth");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -52,12 +60,10 @@ const plans = [
         amount: order.amount,
         currency: order.currency,
         name: "FitMeal Planner",
-        description: "Premium Subscription",
+        description: "PRO Subscription",
         order_id: order.razorpayOrderId,
 
-        handler: function (response) {
-          console.log("Payment completed:", response);
-
+        handler: function () {
           toast.success(
             "Payment received! Activating your subscription. Please wait..."
           );
@@ -81,7 +87,7 @@ const plans = [
       rzp.open();
     } catch (err) {
       console.error(err);
-      toast.error(err.message || "Payment failed");
+      toast.error(err.response?.data?.message || err.message || "Payment failed");
       setLoading(false);
     }
   };
@@ -97,20 +103,6 @@ const plans = [
           <p className="text-lg text-base-content/60 max-w-2xl mx-auto mb-8">
             Choose the plan that fits your health goals. No hidden fees.
           </p>
-
-          {/* Billing Toggle (Visual) */}
-          <div className="flex items-center justify-center gap-4">
-            <span className={`text-sm font-medium ${billingCycle === 'monthly' ? 'text-base-content' : 'text-base-content/50'}`}>Monthly</span>
-            <input 
-              type="checkbox" 
-              className="toggle toggle-primary" 
-              checked={billingCycle === 'yearly'}
-              onChange={() => setBillingCycle(prev => prev === 'monthly' ? 'yearly' : 'monthly')}
-            />
-            <span className={`text-sm font-medium ${billingCycle === 'yearly' ? 'text-base-content' : 'text-base-content/50'}`}>
-              Yearly <span className="badge badge-sm badge-primary ml-1">Save 20%</span>
-            </span>
-          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
@@ -135,8 +127,8 @@ const plans = [
             </div>
 
             <div className="mb-6">
-              <span className="text-5xl font-extrabold text-base-content">${billingCycle === 'yearly' ? (plan.price * 12 * 0.8).toFixed(0) : plan.price}</span>
-              <span className="text-base-content/60 font-medium"> / {billingCycle === 'yearly' ? 'year' : 'month'}</span>
+              <span className="text-5xl font-extrabold text-base-content">₹{plan.price}</span>
+              <span className="text-base-content/60 font-medium"> / month</span>
             </div>
 
             <div className="space-y-3 mb-8">
@@ -158,10 +150,10 @@ const plans = [
               className={`btn w-full rounded-xl h-12 text-lg ${plan.popular ? 'btn-primary shadow-primary/30 shadow-lg' : 'btn-outline'}`}
               disabled={plan.disabled || loading}
               onClick={
-                plan.name === "Premium" ? handlePremiumPurchase : undefined
+                plan.name === "PRO" ? handlePremiumPurchase : undefined
               }
             >
-              {loading && plan.name === "Premium"
+              {loading && plan.name === "PRO"
                 ? "Processing..."
                 : plan.buttonText}
             </button>

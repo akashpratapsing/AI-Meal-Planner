@@ -14,7 +14,7 @@ import AdminPanel from "./pages/AdminPanel";
 import RoleBasedRoute from "./routes/RoleBasedRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Welcome from "./components/userComponents/Welcome";
-import toast, { Toaster } from "react-hot-toast";
+import { Toaster } from "react-hot-toast";
 import Unauthorized from "./components/Unauthorized";
 import MealBrowser from "./components/userComponents/MealBrowser";
 import PublicOnlyRoute from "./routes/PublicOnlyRoute";

@@ -1,8 +1,8 @@
 import axios from "axios";
-import { getToken, clearToken } from "../utils/tokenUtils";
+import { getToken, clearToken } from "../utils/tokenUtils.js";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE,
+  baseURL: import.meta.env?.VITE_API_BASE || "/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -23,7 +23,10 @@ api.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401) {
       clearToken();
-      window.location.href = "/login";
+      localStorage.removeItem("user");
+      if (window.location.pathname !== "/auth") {
+        window.location.href = "/auth";
+      }
     }
     return Promise.reject(err);
   }

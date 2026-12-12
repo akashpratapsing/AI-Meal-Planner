@@ -6,6 +6,7 @@ import com.mealplanner.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -17,11 +18,17 @@ import java.util.List;
 import java.util.Map;
 
 @Component
-@RequiredArgsConstructor
 public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final JwtProvider jwtProvider;
     private final UserRepository userRepository;
+    private final String FRONTEND_URL;
+
+    public CustomOAuth2SuccessHandler(JwtProvider jwtProvider, UserRepository userRepository,@Value("${frontend.url}") String FRONTEND_URL) {
+        this.jwtProvider = jwtProvider;
+        this.userRepository = userRepository;
+        this.FRONTEND_URL = FRONTEND_URL;
+    }
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -51,7 +58,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
 //        response.getWriter().write(new ObjectMapper().writeValueAsString(responseBody));
 
         // Send token in redirect URL or store in cookie
-         response.sendRedirect("http://localhost:5173/oauth-success?token=" + jwt);
+         response.sendRedirect(FRONTEND_URL + "/oauth-success?token=" + jwt);
     }
 
 }

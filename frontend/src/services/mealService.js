@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "./axios.js";
 
 export const generateMealPlan = async (data) => {
   const res = await api.post("/mealplans/generate", data);

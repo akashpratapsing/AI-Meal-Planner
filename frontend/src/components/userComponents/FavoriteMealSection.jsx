@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Heart, Trash2, ArrowRight, X, ChefHat } from "lucide-react";
 import { Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import {
   deleteFavoriteMeal,
   getFavoriteMeals,
@@ -109,7 +109,7 @@ const FavoriteMealSection = () => {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           <AnimatePresence>
             {meals.map((meal) => (
-              <motion.div
+              <Motion.div
                 key={meal.id}
                 layout
                 initial={{ opacity: 0, y: 12, scale: 0.96 }}
@@ -158,7 +158,7 @@ const FavoriteMealSection = () => {
 
                 {/* Hover affordance */}
                 <div className="absolute inset-x-0 bottom-0 h-1 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
-              </motion.div>
+              </Motion.div>
             ))}
           </AnimatePresence>
         </div>
@@ -167,14 +167,14 @@ const FavoriteMealSection = () => {
       {/* Modal */}
       <AnimatePresence>
         {selectedMeal && (
-          <motion.div
+          <Motion.div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedMeal(null)}
           >
-            <motion.div
+            <Motion.div
               className="relative bg-base-100 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden"
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -215,7 +215,7 @@ const FavoriteMealSection = () => {
 
                   <div className="bg-base-200/50 rounded-xl p-4">
                     <ul className="space-y-2 text-sm">
-                      {selectedMeal.ingredients.map((i, idx) => (
+                      {(selectedMeal.ingredients || []).map((i, idx) => (
                         <li
                           key={idx}
                           className="flex justify-between items-center"
@@ -245,8 +245,8 @@ const FavoriteMealSection = () => {
                   Remove from Favorites
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

@@ -2,7 +2,7 @@ package com.mealplanner.service.impl;
 
 import com.mealplanner.model.*;
 import com.mealplanner.repository.FeatureUsageRepository;
-import com.mealplanner.repository.SubscriptionRepository;
+import com.mealplanner.service.SubscriptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,16 +17,13 @@ import java.time.YearMonth;
 public class FeatureUsageService {
 
     private final FeatureUsageRepository usageRepository;
-    private final SubscriptionRepository subscriptionRepository;
+    private final SubscriptionService subscriptionService;
 
     public void checkAndConsume(
             String userId,
             Feature feature
     ) {
-        SubscriptionPlan plan = subscriptionRepository
-                .findByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE)
-                .map(Subscription::getPlan)
-                .orElse(SubscriptionPlan.FREE);
+        SubscriptionPlan plan = subscriptionService.getActivePlan(userId);
 
         if (plan == SubscriptionPlan.PRO) {
             return; // unlimited

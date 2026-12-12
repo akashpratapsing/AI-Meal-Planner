@@ -3,6 +3,7 @@ import { Calendar, User, Search, Filter } from "lucide-react";
 import { getMealPlansByUser } from "../../services/mealService";
 import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
+import toast from "react-hot-toast";
 
 const MealPlanList = () => {
   const [mealPlans, setMealPlans] = useState([]);
@@ -35,8 +36,7 @@ const MealPlanList = () => {
 
         const plans = await getMealPlansByUser(token);
         setMealPlans(plans || []);
-      } catch (error) {
-        // console.error("Error fetching meal plans:", error.message);
+      } catch {
         toast.error("Failed to load meal plans.");
       }
     };
@@ -70,6 +70,35 @@ const MealPlanList = () => {
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold mb-1">📋 My Meal Plans</h2>
           <p className="opacity-70">All your generated meal plans in one place</p>
+        </div>
+
+        {/* Search & Filter */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-8">
+          <label className="input input-bordered flex items-center gap-2 flex-1">
+            <Search className="w-4 h-4 opacity-60" />
+            <input
+              type="text"
+              className="grow"
+              placeholder="Search by plan name or health goal..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </label>
+          <label className="select select-bordered flex items-center gap-2 sm:w-56">
+            <Filter className="w-4 h-4 opacity-60 shrink-0" />
+            <select
+              className="w-full bg-transparent focus:outline-none"
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+            >
+              <option value="all">All Diets</option>
+              {Object.entries(dietaryTypes).map(([key, def]) => (
+                <option key={key} value={key}>
+                  {def.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {/* Meal Plans Section */}

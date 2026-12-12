@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.mealplanner.dto.CreateUserRequest;
+import com.mealplanner.model.Role;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -51,7 +53,7 @@ public class AdminController {
     public ResponseEntity<?> updateRoles(@PathVariable String id, @RequestBody List<String> roles) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        user.setRoles(roles);
+        user.setRoles(Role.normalizeRoles(roles));
         userRepository.save(user);
         return ResponseEntity.ok("Roles updated");
     }
@@ -71,8 +73,9 @@ public class AdminController {
         return ResponseEntity.ok(userService.getActiveUserCountByPlan());
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
-    public ResponseEntity<String> createUser(@RequestBody CreateUserRequest userDTO) {
+    public ResponseEntity<String> createUser(@Valid @RequestBody CreateUserRequest userDTO) {
         try {
             boolean created = userService.createUser(userDTO);
             if (created) {

@@ -12,14 +12,16 @@ import com.mealplanner.repository.MealPlanRepository;
 import com.mealplanner.service.MealPlannerService;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -37,67 +39,82 @@ public class MealPlannerServiceImpl implements MealPlannerService {
     public MealPlan generateMealPlan(MealPlanRequestDTO request) {
         String prompt = buildPromptFromDTO(request);
 
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("prompt", prompt);
-
         GenerateContentResponse response =
                 client.models.generateContent(
                         "gemini-2.5-flash",
-                        payload.toString(),
+                        prompt,
                         null);
 
-        String json = response.text();
+        String rawText = response != null ? response.text() : null;
+        String cleaned = cleanJson(rawText);
+        if (cleaned == null || cleaned.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "AI service returned an empty meal plan response"
+            );
+        }
 
-       // Convert JSON to POJO
-        String cleaned = cleanJson(response.text());
+        // Convert JSON to POJO
         ObjectMapper mapper = new ObjectMapper();
 
-        MealPlan plan = null;
+        MealPlan plan;
         try {
             plan = mapper.readValue(cleaned, MealPlan.class);
         } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
+            log.error("Failed to parse Gemini meal plan JSON", e);
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Failed to parse AI meal plan response",
+                    e
+            );
         }
 
         String userId = getLoggedInUserId();
         if (plan != null) {
             plan.setUserId(userId);
         }
-//        log.info("meal plan: {}", plan);
         return plan;
     }
 
     @Override
-    @PreAuthorize("hasRole('ADMIN') or principal.user.id != null")
+    @PreAuthorize("isAuthenticated()")
     public MealPlan getMealPlanById(String id) {
         MealPlan mealPlan = this.mealPlanRepository.findById(id)
                 .orElseThrow(() -> new MealPlanNotFoundException("Meal Plan not Found with ID : " + id));
+        assertOwnerOrAdmin(mealPlan.getUserId());
         return mealPlan;
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
     public List<MealPlan> getMealPlansByUserId(String userId) {
         return this.mealPlanRepository.findByUserId(userId);
     }
 
     @Override
-    @PreAuthorize("hasRole('ADMIN') or principal.user.id != null")
+    @PreAuthorize("isAuthenticated()")
     public List<MealPlan> getMealPlansByUser() {
         String userId = getLoggedInUserId();
         return this.mealPlanRepository.findByUserId(userId);
     }
 
     @Override
-    @PreAuthorize("#plan.userId == authentication.principal.user.id or hasRole('ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public MealPlan saveMealPlan(MealPlan plan) {
+        if (plan.getUserId() == null || plan.getUserId().isBlank()) {
+            plan.setUserId(getLoggedInUserId());
+        } else {
+            assertOwnerOrAdmin(plan.getUserId());
+        }
         return this.mealPlanRepository.save(plan);
     }
 
     @Override
-    @PreAuthorize("#plan.userId == authentication.principal.user.id or hasRole('ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public boolean deleteMealPlan(String id) {
         MealPlan mealPlan = this.mealPlanRepository.findById(id)
                 .orElseThrow(() -> new MealPlanNotFoundException("Meal plan not found with ID : " + id));
+        assertOwnerOrAdmin(mealPlan.getUserId());
         mealPlanRepository.delete(mealPlan);
         return true;
     }
@@ -152,7 +169,7 @@ public class MealPlannerServiceImpl implements MealPlannerService {
         sb.append("Max preparation time: ")
                 .append(dto.getMaxPrepTime()).append(" minutes. ");
 
-        sb.append("Budget: ₹").append(dto.getBudget()).append(" per day. ");
+        sb.append("Budget: ₹").append(dto.getBudget()).append(" per week. ");
 
         if (dto.getAvailableIngredients() != null && !dto.getAvailableIngredients().isEmpty()) {
             sb.append("Available ingredients: ")
@@ -204,9 +221,21 @@ public class MealPlannerServiceImpl implements MealPlannerService {
         return raw.trim();
     }
 
+    private void assertOwnerOrAdmin(String ownerId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal userPrincipal)) {
+            throw new AccessDeniedException("Authentication required");
+        }
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        if (!isAdmin && !Objects.equals(ownerId, userPrincipal.getId())) {
+            throw new AccessDeniedException("You do not have permission to access this meal plan");
+        }
+    }
+
     private String getLoggedInUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
-        return userPrincipal.getUser().getId();
+        return userPrincipal.getId();
     }
 }

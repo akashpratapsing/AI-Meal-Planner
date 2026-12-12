@@ -75,8 +75,8 @@ const UserListTable = () => {
   };
 
   const getRoleBadge = (roles) => {
-    if (roles.includes("ADMIN")) return "badge-error";
-    if (roles.includes("MODERATOR")) return "badge-warning";
+    if (roles?.some((r) => r === "ROLE_ADMIN" || r === "ADMIN")) return "badge-error";
+    if (roles?.some((r) => r === "ROLE_MODERATOR" || r === "MODERATOR")) return "badge-warning";
     return "badge-success";
   };
 
@@ -296,7 +296,7 @@ const UserListTable = () => {
               Update Roles for {selectedUser.name}
             </h3>
             <div className="form-control mt-4">
-              {["USER", "ADMIN"].map((role) => (
+              {["ROLE_USER", "ROLE_ADMIN"].map((role) => (
                 <label key={role} className="flex items-center gap-2">
                   <input
                     type="checkbox"

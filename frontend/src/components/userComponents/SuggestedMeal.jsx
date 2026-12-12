@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Heart,
   RefreshCw,
@@ -13,7 +13,7 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { getRandomMeal } from "../../services/mealDBService";
 import { useSubscription } from "../../context/SubscriptionContext";
-import { AnimatePresence, motion} from "framer-motion";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 
 const SuggestedMeal = () => {
   const [meal, setMeal] = useState(null);
@@ -33,8 +33,10 @@ const SuggestedMeal = () => {
   const randomMealLimitReached =
     !isPro && usedRandomMealsToday >= RANDOM_MEAL_DAILY_LIMIT;
 
+  const initialFetchRef = useRef(false);
+
   // Fetch random meal FROM BACKEND
-  const fetchRandomMeal = async () => {
+  const fetchRandomMeal = useCallback(async () => {
     if (subLoading) return;
 
     if (!hasRandomMealFeature) {
@@ -89,11 +91,22 @@ const SuggestedMeal = () => {
       setLoading(false);
       setShowModal(false);
     }
-  };
+  }, [subLoading, hasRandomMealFeature, randomMealLimitReached]);
 
   useEffect(() => {
-    if (!subLoading) fetchRandomMeal();
-  }, [subLoading]);
+    if (!subLoading && !initialFetchRef.current) {
+      initialFetchRef.current = true;
+      fetchRandomMeal();
+    }
+  }, [subLoading, fetchRandomMeal]);
+
+  if (subLoading || (loading && !meal)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    );
+  }
 
   if (!meal) {
     return (
@@ -248,7 +261,7 @@ const SuggestedMeal = () => {
         <AnimatePresence>
           {showModal && (
             // 🔲 Backdrop
-            <motion.div
+            <Motion.div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -256,7 +269,7 @@ const SuggestedMeal = () => {
               onClick={() => setShowModal(false)} // ⬅️ click outside closes
             >
               {/* 🧱 Modal box */}
-              <motion.div
+              <Motion.div
                 className="bg-base-100 w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden"
                 initial={{ scale: 0.92, opacity: 0, y: 20 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -301,8 +314,8 @@ const SuggestedMeal = () => {
                     </p>
                   </div>
                 </div>
-              </motion.div>
-            </motion.div>
+              </Motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>
       </div>

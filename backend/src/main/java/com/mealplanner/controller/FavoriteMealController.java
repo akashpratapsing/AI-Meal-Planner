@@ -49,15 +49,18 @@ public class FavoriteMealController {
         fav.setArea((String) meal.get("strArea"));
 
         // ingredients already processed by MealDB service
-        fav.setIngredients(
-                ((List<Map<String, String>>) meal.get("ingredients"))
-                        .stream()
+        Object rawIngredients = meal.get("ingredients");
+        List<IngredientDTO> ingredients = rawIngredients instanceof List<?> list
+                ? list.stream()
+                        .filter(Map.class::isInstance)
+                        .map(Map.class::cast)
                         .map(i -> new IngredientDTO(
-                                i.get("ingredient"),
-                                i.get("measure")
+                                (String) i.get("ingredient"),
+                                (String) i.get("measure")
                         ))
                         .toList()
-        );
+                : List.of();
+        fav.setIngredients(ingredients);
 
         try {
             FavoriteMeal saved =
@@ -95,7 +98,7 @@ public class FavoriteMealController {
             return ResponseEntity.status(403).body("Upgrade to PRO");
         }
 
-        boolean removed = favoriteMealService.deleteFavoriteMeal(id);
+        boolean removed = favoriteMealService.deleteFavoriteMeal(user.getId(), id);
 
         if (!removed) {
             return ResponseEntity

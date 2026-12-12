@@ -8,7 +8,7 @@ public interface FavoriteMealService {
 
     FavoriteMeal addFavoriteMeal(String userId, FavoriteMeal meal);
     List<FavoriteMeal> getFavoriteMeals(String userId);
-    boolean deleteFavoriteMeal(String id);
+    boolean deleteFavoriteMeal(String userId, String id);
     
 }
 

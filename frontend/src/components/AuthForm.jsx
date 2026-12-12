@@ -45,10 +45,9 @@ const AuthForm = () => {
           userId: res.userId,
           email: res.email,
           token: res.token,
-          roles: res.roles.map((r) => r.authority),
+          roles: (res.roles || []).map((r) => (typeof r === "string" ? r : r.authority)),
         };
 
-        localStorage.setItem("user", JSON.stringify(userData));
         login(userData, res.token);
         toast.success("Login successful 🎉");
         navigate("/protected");
@@ -60,7 +59,7 @@ const AuthForm = () => {
         }
 
         const payload = {
-          fullName: formData.fullName,
+          name: formData.fullName,
           email: formData.email,
           password: formData.password,
         };
@@ -70,7 +69,12 @@ const AuthForm = () => {
         setIsLogin(true);
       }
     } catch (err) {
-      toast.error(err.message || "Something went wrong 😢");
+      const message =
+        err.response?.data?.message ||
+        (typeof err.response?.data === "string" ? err.response.data : null) ||
+        err.message ||
+        "Something went wrong 😢";
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -94,16 +98,12 @@ const AuthForm = () => {
         userId: res.userId,
         email: res.email,
         token: res.token,
-        roles: res.roles
+        roles: res.roles,
       };
-      console.log("Current Origin:", window.location.origin);
-      console.log("Client ID from Env:", import.meta.env.VITE_GOOGLE_CLIENT_ID);
-      console.log(res);
-      localStorage.setItem("user", JSON.stringify(userData));
       login(userData, res.token);
       toast.success("Google login successful 🎉");
       navigate("/protected");
-    } catch (err) {
+    } catch {
       toast.error("Google login failed ❌");
     }
   };

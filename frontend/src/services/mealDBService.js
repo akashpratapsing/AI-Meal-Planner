@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "./axios.js";
 
 export const getMealOptions = async () => {
   const res = await api.get("/meals/options");

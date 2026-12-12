@@ -3,11 +3,9 @@ package com.mealplanner.controller;
 import com.mealplanner.auth.UserPrincipal;
 import com.mealplanner.config.PlanFeatureConfig;
 import com.mealplanner.model.Feature;
-import com.mealplanner.model.Subscription;
 import com.mealplanner.model.SubscriptionPlan;
-import com.mealplanner.model.SubscriptionStatus;
 import com.mealplanner.repository.FeatureUsageRepository;
-import com.mealplanner.repository.SubscriptionRepository;
+import com.mealplanner.service.SubscriptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,7 +23,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class MeController {
 
-    private final SubscriptionRepository subscriptionRepository;
+    private final SubscriptionService subscriptionService;
     private final PlanFeatureConfig planFeatureConfig;
     private final FeatureUsageRepository usageRepository;
 
@@ -33,10 +31,7 @@ public class MeController {
     public Set<Feature> myFeatures(
             @AuthenticationPrincipal UserPrincipal user
     ) {
-        SubscriptionPlan plan = subscriptionRepository
-                .findByUserIdAndStatus(user.getId(), SubscriptionStatus.ACTIVE)
-                .map(Subscription::getPlan)
-                .orElse(SubscriptionPlan.FREE);
+        SubscriptionPlan plan = subscriptionService.getActivePlan(user.getId());
 
         return planFeatureConfig.getFeatures(plan);
     }

@@ -31,19 +31,25 @@ public class RazorpayWebhookServiceImpl implements PaymentWebhookService {
     @Override
     public void handleWebhook(String payload, String signature, String eventId) {
 
-        if (payload == null || signature == null) {
-            log.error("Webhook missing payload or signature");
-            return;
+        if (payload == null || payload.isBlank()) {
+            throw new IllegalArgumentException("Webhook missing payload");
+        }
+        if (signature == null || signature.isBlank()) {
+            throw new SecurityException("Webhook missing signature");
         }
 
-        log.info("Webhook signature received: {}", signature);
         log.info("Webhook event id: {}", eventId);
 
         // 1️⃣ Verify signature FIRST
+        boolean validSignature;
         try {
-            Utils.verifyWebhookSignature(payload, signature, webhookSecret);
+            validSignature = Utils.verifyWebhookSignature(payload, signature, webhookSecret);
         } catch (Exception e) {
             log.error("❌ Webhook signature verification failed", e);
+            throw new SecurityException("Invalid webhook signature", e);
+        }
+        if (!validSignature) {
+            log.error("❌ Webhook signature mismatch for eventId={}", eventId);
             throw new SecurityException("Invalid webhook signature");
         }
 
@@ -54,20 +60,19 @@ public class RazorpayWebhookServiceImpl implements PaymentWebhookService {
         }
 
         JSONObject root = new JSONObject(payload);
-        String eventType = root.getString("event");
+        String eventType = root.optString("event", "");
 
-        JSONObject payloadObj = root.getJSONObject("payload");
-        JSONObject paymentEntity = payloadObj
-                .getJSONObject("payment")
-                .getJSONObject("entity");
+        JSONObject payloadObj = root.optJSONObject("payload");
+        JSONObject paymentWrapper = payloadObj != null ? payloadObj.optJSONObject("payment") : null;
+        JSONObject paymentEntity = paymentWrapper != null ? paymentWrapper.optJSONObject("entity") : null;
 
-        String orderId = paymentEntity.optString("order_id", null);
-        String paymentId = paymentEntity.optString("id", null);
+        String orderId = paymentEntity != null ? paymentEntity.optString("order_id", null) : null;
+        String paymentId = paymentEntity != null ? paymentEntity.optString("id", null) : null;
 
         log.info("Webhook event={}, orderId={}, paymentId={}",
                 eventType, orderId, paymentId);
 
-        if (orderId == null) {
+        if (orderId == null || orderId.isBlank()) {
             log.warn("Webhook without order_id ignored");
             return;
         }
@@ -105,7 +110,9 @@ public class RazorpayWebhookServiceImpl implements PaymentWebhookService {
                 .findByRazorpayOrderId(orderId)
                 .orElseThrow(() -> new IllegalStateException("Transaction not found"));
 
-        if (txn.getStatus() == PaymentStatus.CAPTURED) return;
+        if (txn.getStatus() == PaymentStatus.CAPTURED || txn.getStatus() == PaymentStatus.REFUNDED) {
+            return;
+        }
 
         txn.setRazorpayPaymentId(paymentId);
         txn.setStatus(PaymentStatus.CAPTURED);
@@ -120,6 +127,9 @@ public class RazorpayWebhookServiceImpl implements PaymentWebhookService {
     private void handleFailed(String orderId) {
         paymentRepository.findByRazorpayOrderId(orderId)
                 .ifPresent(txn -> {
+                    if (txn.getStatus() == PaymentStatus.CAPTURED || txn.getStatus() == PaymentStatus.REFUNDED) {
+                        return;
+                    }
                     txn.setStatus(PaymentStatus.FAILED);
                     txn.setUpdatedAt(LocalDateTime.now());
                     paymentRepository.save(txn);
@@ -129,9 +139,13 @@ public class RazorpayWebhookServiceImpl implements PaymentWebhookService {
     private void handleRefunded(String orderId) {
         paymentRepository.findByRazorpayOrderId(orderId)
                 .ifPresent(txn -> {
+                    if (txn.getStatus() == PaymentStatus.REFUNDED) {
+                        return;
+                    }
                     txn.setStatus(PaymentStatus.REFUNDED);
                     txn.setUpdatedAt(LocalDateTime.now());
                     paymentRepository.save(txn);
+                    subscriptionService.cancelSubscription(txn.getSubscriptionId());
                 });
     }
 }

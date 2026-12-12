@@ -1,18 +1,18 @@
 import { useState, useEffect } from "react";
 import {
-  FaUser,
-  FaPlus,
-  FaClipboardList,
-  FaLightbulb,
-  FaHeart,
-  FaSignOutAlt,
-  FaUtensils,
-} from "react-icons/fa";
-import { Rocket } from "lucide-react";
+  User,
+  Plus,
+  ClipboardList,
+  Lightbulb,
+  Heart,
+  LogOut,
+  Utensils,
+  Rocket,
+} from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import icon from "../../assets/icon.svg";
-import miniIcon from "../../assets/miniIcon.svg";
+import miniIcon from "../../assets/MiniIcon.svg";
 
 const ProfileSidebar = ({ onToggle }) => {
   const { logout } = useAuth();
@@ -36,9 +36,9 @@ const ProfileSidebar = ({ onToggle }) => {
   // Notify parent component of initial state
   useEffect(() => {
     if (onToggle) {
-      onToggle(expanded);
+      onToggle(true);
     }
-  }, []);
+  }, [onToggle]);
 
   return (
     <div
@@ -77,43 +77,43 @@ const ProfileSidebar = ({ onToggle }) => {
         } flex-1 overflow-y-auto`}
       >
         <SidebarLink
-          icon={<FaUser />}
+          icon={<User size={16} />}
           label="My Details"
           to="/dashboard/me"
           expanded={expanded}
         />
         <SidebarLink
-          icon={<FaPlus />}
+          icon={<Plus size={16} />}
           label="Create Meal Plan"
           to="/dashboard/create-meal-plan"
           expanded={expanded}
         />
         <SidebarLink
-          icon={<FaClipboardList />}
+          icon={<ClipboardList size={16} />}
           label="My Meal Plans"
           to="/dashboard/mealPlans"
           expanded={expanded}
         />
         <SidebarLink
-          icon={<FaLightbulb />}
+          icon={<Lightbulb size={16} />}
           label="Suggest a Meal"
           to="/dashboard/random"
           expanded={expanded}
         />
         <SidebarLink
-          icon={<FaUtensils />}
+          icon={<Utensils size={16} />}
           label="Browse Meals"
           to="/dashboard/browse"
           expanded={expanded}
         />
         <SidebarLink
-          icon={<FaHeart />}
+          icon={<Heart size={16} />}
           label="Favorite Meals"
           to="/dashboard/favorite-meal"
           expanded={expanded}
         />
         <SidebarLink
-          icon={<Rocket />}
+          icon={<Rocket size={16} />}
           label="Upgrade"
           to="/dashboard/pricing"
           expanded={expanded}
@@ -128,7 +128,7 @@ const ProfileSidebar = ({ onToggle }) => {
             expanded ? "justify-start space-x-2 px-4" : "justify-center"
           } py-2 hover:bg-base-200 w-full rounded-lg`}
         >
-          <FaSignOutAlt />
+          <LogOut size={16} />
           {expanded && <span>Logout</span>}
         </button>
       </div>

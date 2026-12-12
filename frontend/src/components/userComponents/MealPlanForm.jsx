@@ -6,7 +6,6 @@ import {
   Target,
   User,
   Clock,
-  DollarSign,
   Globe,
   Heart,
   Activity,
@@ -15,6 +14,7 @@ import {
   ChefHat,
   Scale,
   Ruler,
+  IndianRupee,
 } from "lucide-react";
 import { generateMealPlan } from "../../services/mealService";
 import { useNavigate } from "react-router-dom";
@@ -510,7 +510,7 @@ const MealPlanForm = () => {
           <div className="card bg-base-100 shadow-xl border border-base-200">
             <div className="card-body p-6 md:p-8">
             <div className="flex items-center gap-4 mb-6 border-b border-base-200 pb-4">
-              <div className="p-3 bg-success/10 rounded-xl text-success"><DollarSign size={24} /></div>
+              <div className="p-3 bg-success/10 rounded-xl text-success"><IndianRupee size={24} /></div>
               <h2 className="text-2xl font-bold text-base-content">
                 Practical Constraints
               </h2>
@@ -539,15 +539,15 @@ const MealPlanForm = () => {
               <div>
                 <label className="label">
                   <span className="label-text text-base-content/70">
-                    Budget ($ per week)
+                    Budget (₹ per week)
                   </span>
                 </label>
                 <input
                   type="number"
-                  step="0.01"
+                  step="1"
                   value={formData.budget}
                   onChange={(e) => handleInputChange("budget", e.target.value)}
-                  placeholder="e.g., 100"
+                  placeholder="e.g., 1500"
                   className="input input-bordered rounded-xl focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>

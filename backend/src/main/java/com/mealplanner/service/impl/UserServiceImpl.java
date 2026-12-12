@@ -1,21 +1,24 @@
 package com.mealplanner.service.impl;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.mealplanner.dto.CreateUserRequest;
+import com.mealplanner.model.Role;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.mealplanner.dto.UserDTO;
 import com.mealplanner.exceptions.UserNotFoundException;
@@ -41,15 +44,32 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private MongoTemplate mongoTemplate;
 
+    private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
+            "image/jpeg", "image/jpg", "image/png", "image/webp"
+    );
+
     @Override
+    @PreAuthorize("#userId == authentication.principal.id or hasRole('ADMIN')")
     public String uploadUserProfileImage(String userId, MultipartFile image) {
+        if (image == null || image.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image file is required");
+        }
+        if (image.getSize() > MAX_IMAGE_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image size must not exceed 5MB");
+        }
+        String contentType = image.getContentType();
+        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only JPG, PNG, and WEBP images are allowed");
+        }
+
         try {
+            // Fetch user first to verify existence before uploading
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new UserNotFoundException("User Not Found with id : " + userId));
+
             // Upload image to Cloudinary
             String imageUrl = imageUploadService.uploadImage(image);
-
-            // Fetch user and update profile image URL
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() ->  new UserNotFoundException("User Not Found with id : " + userId));
             user.setProfileImageUrl(imageUrl);
 
             // Save updated user
@@ -57,6 +77,8 @@ public class UserServiceImpl implements UserService {
 
             return imageUrl;
 
+        } catch (UserNotFoundException e) {
+            throw e;
         } catch (IOException e) {
             throw new RuntimeException("Error uploading image", e);
         } catch (Exception e) {
@@ -65,30 +87,20 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-//    @PreAuthorize("#id == authentication.principal.user.id or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public boolean createUser(CreateUserRequest dto) {
         if (userRepository.findByEmail(dto.getEmail()).isPresent()) {
             throw new RuntimeException("User already exists with email: " + dto.getEmail());
+        }
+        if (dto.getPassword() == null || dto.getPassword().isBlank()) {
+            throw new IllegalArgumentException("Password is required");
         }
 
         User user = new User();
         user.setEmail(dto.getEmail());
         user.setName(dto.getName());
-
-        // Encode password only if provided (in some cases, you might want to auto-generate)
-        if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
-            user.setPassword(encoder.encode(dto.getPassword()));
-        } else {
-            // Default password (optional, or throw exception if password required)
-            user.setPassword(encoder.encode("defaultPassword123"));
-        }
-
-        // Assign roles (default to ["USER"] if not provided)
-        if (dto.getRoles() != null && !dto.getRoles().isEmpty()) {
-            user.setRoles(dto.getRoles());
-        } else {
-            user.setRoles(Collections.singletonList("USER"));
-        }
+        user.setPassword(encoder.encode(dto.getPassword()));
+        user.setRoles(Role.normalizeRoles(dto.getRoles()));
 
         userRepository.save(user);
         return true;
@@ -114,7 +126,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @PreAuthorize("#id == authentication.principal.user.id or hasRole('ADMIN')")
+    @PreAuthorize("#id == authentication.principal.id or hasRole('ADMIN')")
     public UserDTO updateUserById(String id, UserDTO userDTO) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException("User Not Found with id : " + id));

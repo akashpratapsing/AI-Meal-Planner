@@ -3,8 +3,8 @@ package com.mealplanner.service.impl;
 import com.mealplanner.dto.PaymentOrderResponse;
 import com.mealplanner.model.*;
 import com.mealplanner.repository.PaymentTransactionRepository;
-import com.mealplanner.repository.SubscriptionRepository;
 import com.mealplanner.service.PaymentOrderService;
+import com.mealplanner.service.SubscriptionService;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ public class PaymentOrderServiceImpl implements PaymentOrderService {
 
 
     private final RazorpayClient razorpayClient;
-    private final SubscriptionRepository subscriptionRepository;
+    private final SubscriptionService subscriptionService;
     private final PaymentTransactionRepository paymentRepository;
 
     @Override
@@ -34,23 +34,13 @@ public class PaymentOrderServiceImpl implements PaymentOrderService {
             String email,
             SubscriptionPlan plan
     ) {
-        if (plan == SubscriptionPlan.FREE) {
+        if (plan == null || plan == SubscriptionPlan.FREE) {
             throw new IllegalArgumentException("FREE plan does not require payment");
         }
 
-        // 1️⃣ Create PENDING subscription FIRST
-        Subscription sub = new Subscription();
-        sub.setUserId(userId);
-        sub.setUserEmail(email);
-        sub.setPlan(plan);
-        sub.setStatus(SubscriptionStatus.PENDING);
-        sub.setCreatedAt(LocalDateTime.now());
-        sub.setUpdatedAt(LocalDateTime.now());
-
-        sub = subscriptionRepository.save(sub);
-        log.info("Saved Pending Subscription with userid: {}", userId);
-        log.info("Saved Pending Subscription with userEmail: {}", email);
-        // ✅ sub.getId() is now NON-NULL
+        // 1️⃣ Create PENDING subscription FIRST (also enforces no active duplicate for the same plan)
+        Subscription sub = subscriptionService.createPendingSubscription(userId, email, plan);
+        log.info("Saved Pending Subscription {} for user {}", sub.getId(), userId);
 
         // 2️⃣ Calculate amount
         int amount = getAmountInPaise(plan);

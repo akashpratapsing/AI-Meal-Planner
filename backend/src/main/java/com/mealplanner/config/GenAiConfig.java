@@ -15,7 +15,7 @@ public class GenAiConfig {
     public Client genAiClient() {
 
         return Client.builder()
-                .apiKey(System.getenv("GEMINI_API_KEY"))
+                .apiKey(GEMINI_API_KEY)
                 .build();
     }
 }

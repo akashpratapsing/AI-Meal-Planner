@@ -2,8 +2,10 @@ package com.mealplanner.service.impl;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import com.mealplanner.model.FavoriteMeal;
@@ -41,9 +43,13 @@ public class FavoriteMealServiceImpl implements FavoriteMealService {
     }
 
     @Override
-    public boolean deleteFavoriteMeal(String id) {
-        if (!favoriteMealRepository.existsById(id)) {
+    public boolean deleteFavoriteMeal(String userId, String id) {
+        FavoriteMeal favorite = favoriteMealRepository.findById(id).orElse(null);
+        if (favorite == null) {
             return false;
+        }
+        if (!Objects.equals(favorite.getUserId(), userId)) {
+            throw new AccessDeniedException("You do not have permission to delete this favorite meal");
         }
         favoriteMealRepository.deleteById(id);
         return true;

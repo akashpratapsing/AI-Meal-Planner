@@ -14,6 +14,11 @@ public interface SubscriptionRepository extends MongoRepository<Subscription, St
 
     Optional<Subscription> findByUserIdAndStatus(String userId, SubscriptionStatus status);
 
+    List<Subscription> findAllByUserIdAndStatusOrderByUpdatedAtDesc(
+            String userId,
+            SubscriptionStatus status
+    );
+
     List<Subscription> findByStatus(SubscriptionStatus status);
 
     List<Subscription> findByStatusAndGraceUntilBefore(

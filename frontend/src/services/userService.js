@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "./axios.js";
 
 export const getUserById = async (userId) => {
   const res = await api.get(`/users/v1/${userId}`);

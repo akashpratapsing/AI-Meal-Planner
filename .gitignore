@@ -2,6 +2,7 @@
 /frontend/node_modules
 
 # Spring Boot build files
+/backend/target/
 /backend/springboot/target
 
 # Python cache files
@@ -18,5 +19,10 @@ docker-compose.override.yml
 .vscode/
 *.log
 
-# Ignore local environment configs
+# Ignore local environment configs (keep templates)
 .env
+*.env
+.env.dev
+.env.prod
+.env.*.local
+!.env*.example

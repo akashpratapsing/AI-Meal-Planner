@@ -39,29 +39,37 @@ public class MealDBService {
 
     /* ---------------- SEARCH ---------------- */
 
-    @Cacheable(value = "meal-search", key = "'cat:' + #category")
+    @Cacheable(value = "meal-search", key = "'cat:' + (#category == null ? '' : #category.trim().toLowerCase())")
     public JsonNode searchByCategory(String category) {
-        return getJson("filter.php?c=" + encode(category));
+        String valid = requireNonBlank(category, "Category");
+        return getJson("filter.php?c=" + encode(valid));
     }
 
-    @Cacheable(value = "meal-search", key = "'area:' + #area")
+    @Cacheable(value = "meal-search", key = "'area:' + (#area == null ? '' : #area.trim().toLowerCase())")
     public JsonNode searchByArea(String area) {
-        return getJson("filter.php?a=" + encode(area));
+        String valid = requireNonBlank(area, "Area");
+        return getJson("filter.php?a=" + encode(valid));
     }
 
-    @Cacheable(value = "meal-search", key = "'ing:' + #ingredient")
+    @Cacheable(value = "meal-search", key = "'ing:' + (#ingredient == null ? '' : #ingredient.trim().toLowerCase())")
     public JsonNode searchByIngredient(String ingredient) {
-        return getJson("filter.php?i=" + encode(ingredient));
+        String valid = requireNonBlank(ingredient, "Ingredient");
+        return getJson("filter.php?i=" + encode(valid));
     }
 
-    @Cacheable(value = "meal-search", key = "'letter:' + #letter")
+    @Cacheable(value = "meal-search", key = "'letter:' + (#letter == null ? '' : #letter.trim().toLowerCase())")
     public JsonNode searchByLetter(String letter) {
-        return getJson("search.php?f=" + letter);
+        String valid = requireNonBlank(letter, "Letter");
+        if (valid.length() != 1 || !Character.isLetter(valid.charAt(0))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Letter must be a single alphabetic character");
+        }
+        return getJson("search.php?f=" + encode(valid));
     }
 
-    @Cacheable(value = "meal-search", key = "'name:' + #name.toLowerCase().trim()")
+    @Cacheable(value = "meal-search", key = "'name:' + (#name == null ? '' : #name.toLowerCase().trim())")
     public JsonNode searchByName(String name) {
-        return getJson("search.php?s=" + encode(name));
+        String valid = requireNonBlank(name, "Meal name");
+        return getJson("search.php?s=" + encode(valid));
     }
 
     /* ---------------- OPTIONS ---------------- */
@@ -78,7 +86,8 @@ public class MealDBService {
     /* ---------------- DETAILS ---------------- */
 
     public Map<String, Object> getMealDetails(String mealId) {
-        MealApiResponse response = fetchMeal("lookup.php?i=" + mealId);
+        String validId = requireNonBlank(mealId, "Meal ID");
+        MealApiResponse response = fetchMeal("lookup.php?i=" + encode(validId));
 
         Map<String, Object> meal = response.getMeals().get(0);
         meal.put("ingredients", extractIngredients(meal));
@@ -92,6 +101,13 @@ public class MealDBService {
 
     /* ---------------- INTERNAL HELPERS ---------------- */
 
+    private String requireNonBlank(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, fieldName + " is required");
+        }
+        return value.trim();
+    }
+
     private MealApiResponse fetchMeal(String path) {
         try {
             MealApiResponse response =
@@ -101,6 +117,8 @@ public class MealDBService {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Meal not found");
             }
             return response;
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (Exception e) {
             log.error("MealDB API error → {}", e.getMessage());
             throw new ResponseStatusException(

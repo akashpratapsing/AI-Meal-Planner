@@ -30,4 +30,13 @@ export default [
       ],
     },
   },
+  {
+    files: ['src/**/*.test.js', 'vite.config.js'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
+    },
+  },
 ]

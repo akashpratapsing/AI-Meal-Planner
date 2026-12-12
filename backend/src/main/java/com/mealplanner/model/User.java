@@ -3,6 +3,7 @@ package com.mealplanner.model;
 import java.util.List;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import lombok.Data;
@@ -17,6 +18,8 @@ public class User {
     private String id;
 
     private String name;
+
+    @Indexed(unique = true)
     private String email;
     private String password;
     private List<String> roles;

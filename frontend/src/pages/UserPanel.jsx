@@ -1,16 +1,16 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { Menu } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import ProfileSidebar from "../components/userComponents/ProfileSidebar";
 
 const UserPanel = () => {
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  const handleSidebarToggle = (isExpanded) => {
+  const handleSidebarToggle = useCallback((isExpanded) => {
     setSidebarExpanded(isExpanded);
-  };
+  }, []);
 
   return (
     <div className="h-screen w-full flex flex-col bg-base-200">
@@ -67,14 +67,14 @@ const UserPanel = () => {
         <AnimatePresence>
           {mobileSidebarOpen && (
             <>
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setMobileSidebarOpen(false)}
                 className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
               />
-              <motion.aside
+              <Motion.aside
                 initial={{ x: "-100%" }}
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}
@@ -82,7 +82,7 @@ const UserPanel = () => {
                 className="fixed inset-y-0 left-0 w-64 h-full z-50 lg:hidden"
               >
                 <ProfileSidebar onToggle={() => {}} />
-              </motion.aside>
+              </Motion.aside>
             </>
           )}
         </AnimatePresence>

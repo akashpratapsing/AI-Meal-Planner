@@ -1,20 +1,4 @@
-import axios from "axios";
-
-const API_BASE_URL = "http://localhost:8081/api/admin/v1";
-
-// Create axios instance with default config
-const api = axios.create({
-  baseURL: API_BASE_URL,
-});
-
-// Interceptor to add Authorization header for every request
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import api from "./axios.js";
 
 /**
  * Update user roles
@@ -22,7 +6,7 @@ api.interceptors.request.use((config) => {
  * @param {string[]} roles
  */
 export const updateUserRoles = (userId, roles) => {
-  return api.put(`/users/${userId}/roles`, roles);
+  return api.put(`/admin/v1/users/${userId}/roles`, roles);
 };
 
 /**
@@ -38,7 +22,7 @@ export const updateUserRoles = (userId, roles) => {
  * @param {string} [filters.format] - "csv" (default) or "excel"
  */
 export const exportLogs = async (filters = {}) => {
-  const response = await api.get(`/logs/export`, {
+  const response = await api.get(`/admin/v1/logs/export`, {
     params: filters,
     responseType: "blob",
   });
@@ -60,14 +44,14 @@ export const exportLogs = async (filters = {}) => {
  * Get total user count
  */
 export const getTotalUserCount = () => {
-  return api.get(`/count`);
+  return api.get(`/admin/v1/count`);
 };
 
 /**
  * Get active user count by subscription plan
  */
 export const getActiveUserCountByPlan = () => {
-  return api.get(`/count-by-plan`);
+  return api.get(`/admin/v1/count-by-plan`);
 };
 
 /**
@@ -76,16 +60,12 @@ export const getActiveUserCountByPlan = () => {
  */
 export const createUser = async (userData) => {
   try {
-    const response = await api.post(`/create`, userData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const response = await api.post(`/admin/v1/create`, userData);
     return response.data; // message string like "✅ User created successfully"
   } catch (error) {
     if (error.response) {
-      // Backend returned error response
-      throw new Error(error.response.data || "Failed to create user");
+      const msg = error.response.data?.message || error.response.data || "Failed to create user";
+      throw new Error(typeof msg === "string" ? msg : "Failed to create user");
     } else {
       throw new Error("Network error");
     }

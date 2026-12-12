@@ -7,7 +7,7 @@ import {
 } from "../../services/mealDBService";
 import { useSubscription } from "../../context/SubscriptionContext";
 import UpgradeBanner from "./UpgradeBanner";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { Heart } from "lucide-react";
 import { addFavoriteMeal } from "../../services/favMealService";
@@ -42,8 +42,7 @@ const MealBrowser = () => {
           area: data.area || [],
           ingredient: data.ingredient || [],
         }));
-      } catch (err) {
-        // console.error("Failed loading filter options:", err.message);
+      } catch {
         toast.error("Failed to load filter options.");
       }
     };
@@ -58,17 +57,17 @@ const MealBrowser = () => {
   }, [filterType]);
 
   const handleSearch = async () => {
+    const queryValue = filterType === "name" ? searchName.trim() : selectedFilter;
+    if (!queryValue) {
+      return;
+    }
+
     setIsLoadingMeals(true);
 
     try {
-      let meals =
-        filterType === "name"
-          ? await browseMeals("name", searchName)
-          : await browseMeals(filterType, selectedFilter);
-
-      setAvailableMeals(meals);
-    } catch (err) {
-      // console.error("Search failed:", err.message);
+      const meals = await browseMeals(filterType, queryValue);
+      setAvailableMeals(meals || []);
+    } catch {
       toast.error("Search failed.");
     } finally {
       setIsLoadingMeals(false);
@@ -79,10 +78,8 @@ const MealBrowser = () => {
     setIsDetailLoading(true);
     try {
       const details = await getMealDetails(idMeal);
-      console.log(details);
       setSelectedMealDetails(details);
-    } catch (err) {
-      // console.error("Failed loading meal details:", err.message);
+    } catch {
       toast.error("Failed to load meal details.");
     } finally {
       setIsDetailLoading(false);
@@ -234,9 +231,7 @@ const MealBrowser = () => {
                 disabled={
                   isLoadingMeals ||
                   (filterType === "name" && !searchName.trim()) ||
-                  (filterType !== "name" &&
-                    !selectedFilter &&
-                    filterType !== "letter")
+                  (filterType !== "name" && !selectedFilter)
                 }
               >
                 {getFilterIcon(filterType)}
@@ -294,9 +289,9 @@ const MealBrowser = () => {
 
         {/* Meal Detail Modal */}
         <AnimatePresence>
-          {selectedMealDetails && (
+          {(isDetailLoading || selectedMealDetails) && (
             // 🌫 Backdrop
-            <motion.div
+            <Motion.div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-3"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -304,7 +299,7 @@ const MealBrowser = () => {
               onClick={closeModal} // ⬅️ click anywhere outside
             >
               {/* 📦 Modal box */}
-              <motion.div
+              <Motion.div
                 className="relative bg-base-100 w-full max-w-full sm:max-w-xl md:max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl"
                 initial={{ scale: 0.9, opacity: 0, y: 24 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -313,7 +308,7 @@ const MealBrowser = () => {
                 onClick={(e) => e.stopPropagation()} // ⛔ prevent backdrop close
               >
                 {/* ⏳ Loading */}
-                {isDetailLoading ? (
+                {isDetailLoading || !selectedMealDetails ? (
                   <div className="py-16 flex justify-center">
                     <span className="loading loading-lg"></span>
                   </div>
@@ -383,8 +378,8 @@ const MealBrowser = () => {
                     </div>
                   </div>
                 )}
-              </motion.div>
-            </motion.div>
+              </Motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>
       </div>

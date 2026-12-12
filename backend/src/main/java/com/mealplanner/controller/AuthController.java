@@ -52,13 +52,13 @@ public class AuthController {
 
     @PostMapping("/register")
     @PreAuthorize("isAnonymous()")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         String message = authService.register(request);
         return ResponseEntity.ok(message);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         try {
             Map<String, Object> response = authService.login(request);
             return ResponseEntity.ok(response);
@@ -78,7 +78,10 @@ public class AuthController {
 
     @PostMapping("/google")
     public ResponseEntity<?> googleLogin(@RequestBody Map<String, String> body) {
-        String token = body.get("token"); // Google ID token from frontend
+        String token = body != null ? body.get("token") : null; // Google ID token from frontend
+        if (token == null || token.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing Google ID token");
+        }
 
         try {
             GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
@@ -94,6 +97,10 @@ public class AuthController {
             }
 
             GoogleIdToken.Payload payload = idToken.getPayload();
+            if (!Boolean.TRUE.equals(payload.getEmailVerified())) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Google email is not verified");
+            }
+
             String email = payload.getEmail();
             String name = (String) payload.get("name");
 
@@ -102,18 +109,20 @@ public class AuthController {
                 newUser.setEmail(email);
                 newUser.setName(name);
                 newUser.setRoles(List.of("ROLE_USER"));
-                userRepository.save(newUser);
-                return newUser;
+                return userRepository.save(newUser);
             });
 
-            String jwt = jwtProvider.generateToken(user.getId(), user.getEmail(), user.getRoles());
-            log.info("Role: {}", user.getRoles());
+            List<String> roles = (user.getRoles() != null && !user.getRoles().isEmpty())
+                    ? user.getRoles()
+                    : List.of("ROLE_USER");
+            String jwt = jwtProvider.generateToken(user.getId(), user.getEmail(), roles);
+            log.info("Role: {}", roles);
 
             return ResponseEntity.ok(Map.of(
                     "userId", user.getId(),
                     "email", user.getEmail(),
                     "token", jwt,
-                    "roles", List.of("ROLE_USER")
+                    "roles", roles
             ));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Google login failed");

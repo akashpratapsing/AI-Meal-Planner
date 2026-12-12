@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Calendar } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import { getMealPlanById, saveMealPlan } from "../../services/mealService";
 import toast from "react-hot-toast";
 
@@ -24,12 +24,13 @@ const WeeklyMealView = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [selectedMeal, setSelectedMeal] = useState(null);
 
+  const stateMealPlan = location.state?.mealPlan;
+
   useEffect(() => {
     // came from navigation with state
-    if (location.state?.mealPlan) {
-      const plan = location.state.mealPlan;
-      setMealPlan(plan);
-      setMealPlanName(plan.mealName || "");
+    if (stateMealPlan) {
+      setMealPlan(stateMealPlan);
+      setMealPlanName(stateMealPlan.mealName || "");
       return; // ⛔ IMPORTANT: stop here
     }
 
@@ -48,15 +49,17 @@ const WeeklyMealView = () => {
     };
 
     fetchMealPlan();
-  }, [id]); // ONLY id
+  }, [id, stateMealPlan]);
 
-  const normalizeTime = (t) => t?.toLowerCase().replace(/_/g, "-");
+  const normalizeTime = (t) => (t || "").toLowerCase().replace(/_/g, "-");
 
   if (!mealPlan) return <div className="p-10 text-lg">Loading...</div>;
 
+  const meals = mealPlan.meals || [];
+
   // Extract unique time slots
   const allTimes = Array.from(
-    new Set(mealPlan.meals.map((m) => normalizeTime(m.time)))
+    new Set(meals.map((m) => normalizeTime(m?.time)).filter(Boolean))
   );
 
   // Build empty grid (7 days × N times)
@@ -69,10 +72,10 @@ const WeeklyMealView = () => {
     });
 
   // Fill grid
-  mealPlan.meals.forEach((meal) => {
-    const dayIndex = dayNames.indexOf(meal.name);
-    const timeKey = normalizeTime(meal.time);
-    if (dayIndex >= 0) {
+  meals.forEach((meal) => {
+    const dayIndex = dayNames.indexOf(meal?.name);
+    const timeKey = normalizeTime(meal?.time);
+    if (dayIndex >= 0 && timeKey) {
       mealGrid[dayIndex][timeKey] = meal;
     }
   });
@@ -171,10 +174,9 @@ const WeeklyMealView = () => {
 
             {/* Daily rows */}
             {dayNames.map((day, dayIdx) => (
-              <>
+              <React.Fragment key={day}>
                 {/* Day name */}
                 <div
-                  key={day}
                   className="p-4 bg-base-200/40 border-b border-base-300 font-bold"
                 >
                   {day}
@@ -183,6 +185,7 @@ const WeeklyMealView = () => {
                 {/* Meal cards */}
                 {allTimes.map((time) => {
                   const meal = mealGrid[dayIdx][time];
+                  const items = meal?.items || [];
                   return (
                     <div
                       key={day + time}
@@ -194,11 +197,11 @@ const WeeklyMealView = () => {
                           className="p-4 bg-base-100 rounded-xl border border-base-300 shadow-sm hover:shadow-md cursor-pointer transition"
                         >
                           <h3 className="font-semibold capitalize">
-                            {meal.time.replace(/_/g, " ")}
+                            {(meal.time || "").replace(/_/g, " ")}
                           </h3>
                           <p className="text-sm opacity-70 mt-1">
-                            {meal.items.slice(0, 2).join(", ")}
-                            {meal.items.length > 2 ? "…" : ""}
+                            {items.slice(0, 2).join(", ")}
+                            {items.length > 2 ? "…" : ""}
                           </p>
                           <p className="text-sm mt-2 opacity-80">
                             {meal.calories} cal • P{meal.protein} • C
@@ -213,7 +216,7 @@ const WeeklyMealView = () => {
                     </div>
                   );
                 })}
-              </>
+              </React.Fragment>
             ))}
           </div>
         </div>
@@ -250,7 +253,7 @@ const WeeklyMealView = () => {
                         </div>
 
                         <p className="text-sm opacity-80 mb-3 line-clamp-2">
-                          {meal.items.join(", ")}
+                          {(meal.items || []).join(", ")}
                         </p>
 
                         <div className="flex gap-3 text-xs opacity-60 font-mono">
@@ -275,14 +278,14 @@ const WeeklyMealView = () => {
         {/* Modal */}
         <AnimatePresence>
           {selectedMeal && (
-            <motion.div
+            <Motion.div
               className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={closeModal}
             >
-              <motion.div
+              <Motion.div
                 initial={{ scale: 0.85, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.85, opacity: 0 }}
@@ -290,13 +293,13 @@ const WeeklyMealView = () => {
                 className="bg-base-100 max-w-lg w-full rounded-2xl shadow-xl p-6"
               >
                 <h2 className="text-2xl font-bold capitalize">
-                  {selectedMeal.time.replace(/_/g, " ")}
+                  {(selectedMeal.time || "").replace(/_/g, " ")}
                 </h2>
                 <p className="text-base-content/60 mb-4">{selectedMeal.name}</p>
 
                 <h3 className="font-semibold mb-2">Items</h3>
                 <ul className="list-disc list-inside">
-                  {selectedMeal.items.map((item, idx) => (
+                  {(selectedMeal.items || []).map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}
                 </ul>
@@ -327,8 +330,8 @@ const WeeklyMealView = () => {
                     <p className="text-xs opacity-70">Fats</p>
                   </div>
                 </div>
-              </motion.div>
-            </motion.div>
+              </Motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>
       </div>
